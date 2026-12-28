@@ -1,66 +1,66 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel admin authentication
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Laravel 10 · PHP 8.1+ · Blade · Vite**
 
-## About Laravel
+A focused example of how Laravel separates an administrator’s sign-in page from a protected dashboard. The [route definitions](routes/web.php) use two middleware aliases registered in the [HTTP kernel](app/Http/Kernel.php).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Request flow
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+~~~mermaid
+flowchart TD
+    A[Admin request] --> B{Route group}
+    B -->|Login and authentication| C[admin.guest]
+    B -->|Dashboard and logout| D[admin.auth]
+    C --> E[Admin login controller]
+    D --> F{Admin authenticated?}
+    F -->|Yes| G[Protected action]
+    F -->|No| H[Prevent dashboard access]
+~~~
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Method | Path | Middleware | Purpose |
+| --- | --- | --- | --- |
+| GET | /admin/login | admin.guest | Display the sign-in form. |
+| POST | /admin/authenticate | admin.guest | Submit credentials. |
+| GET | /admin/dashboard | admin.auth | Open the admin workspace. |
+| GET | /admin/logout | admin.auth | End the admin session. |
 
-## Learning Laravel
+The [guest middleware](app/Http/Middleware/AdminRedirectIfAuthenticated.php) handles requests from already authenticated admins. The [authentication middleware](app/Http/Middleware/AdminAuthenticate.php) checks access to protected routes. The [Composer manifest](composer.json) includes Spatie Laravel Permission. The routes shown here demonstrate the admin session boundary. They do not establish a full per-permission access matrix.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Local setup
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Use PHP 8.1+, Composer, Node.js and npm. Start with an empty local database and run these commands from the repository root.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 2000 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+~~~bash
+composer install
+cp .env.example .env
+php artisan key:generate
+~~~
 
-## Laravel Sponsors
+Set the database connection in **.env** before migrating. Use local credentials and keep the file out of version control.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+~~~bash
+php artisan migrate
+npm install
+npm run build
+php artisan serve
+~~~
 
-### Premium Partners
+Open [the admin login page](http://127.0.0.1:8000/admin/login). The [default seeder](database/seeders/DatabaseSeeder.php) does not create an admin account. Use a locally provisioned admin for the authenticated checks.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+## Verify access boundaries
 
-## Contributing
+~~~bash
+php artisan route:list --path=admin -v
+~~~
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. In a private browser window, request the dashboard without signing in. Protected content should stay inaccessible.
+2. Try invalid credentials and confirm that the dashboard remains protected.
+3. Sign in with a valid test account and open the dashboard.
+4. Log out and request the dashboard again to verify that access has ended.
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The current logout route uses GET. For a production implementation, prefer a CSRF-protected POST action.
 
 ## License
+
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
